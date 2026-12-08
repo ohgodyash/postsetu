@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { IstClock } from "@/components/ist-clock";
 import { SiteHeader } from "@/components/site-header";
@@ -37,19 +38,52 @@ const CORE_FEATURES = [
   },
 ] as const;
 
-export default async function HomePage() {
-  let userEmail: string | null = null;
-  if (isSupabaseConfigured()) {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    userEmail = user?.email ?? null;
+async function getCurrentUserEmail(): Promise<string | null> {
+  if (!isSupabaseConfigured()) {
+    return null;
   }
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user?.email ?? null;
+}
 
+async function AuthSiteHeader() {
+  const userEmail = await getCurrentUserEmail();
+  return <SiteHeader userEmail={userEmail} />;
+}
+
+async function HeroActions() {
+  const userEmail = await getCurrentUserEmail();
+  if (userEmail) {
+    return (
+      <Link href="/dashboard" className={buttonVariants({ size: "lg" })}>
+        Open Dashboard
+      </Link>
+    );
+  }
+  return (
+    <>
+      <Link href="/signup" className={buttonVariants({ size: "lg" })}>
+        Get Started Free
+      </Link>
+      <Link
+        href="/login"
+        className={buttonVariants({ size: "lg", variant: "outline" })}
+      >
+        Log In
+      </Link>
+    </>
+  );
+}
+
+export default function HomePage() {
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <SiteHeader userEmail={userEmail} />
+      <Suspense fallback={<SiteHeader />}>
+        <AuthSiteHeader />
+      </Suspense>
 
       <main className="flex-1">
         <section className="mx-auto max-w-5xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20 sm:pb-16">
@@ -79,23 +113,23 @@ export default async function HomePage() {
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              {userEmail ? (
-                <Link href="/dashboard" className={buttonVariants({ size: "lg" })}>
-                  Open Dashboard
-                </Link>
-              ) : (
-                <>
-                  <Link href="/signup" className={buttonVariants({ size: "lg" })}>
-                    Get Started Free
-                  </Link>
-                  <Link
-                    href="/login"
-                    className={buttonVariants({ size: "lg", variant: "outline" })}
-                  >
-                    Log In
-                  </Link>
-                </>
-              )}
+              <Suspense
+                fallback={
+                  <>
+                    <Link href="/signup" className={buttonVariants({ size: "lg" })}>
+                      Get Started Free
+                    </Link>
+                    <Link
+                      href="/login"
+                      className={buttonVariants({ size: "lg", variant: "outline" })}
+                    >
+                      Log In
+                    </Link>
+                  </>
+                }
+              >
+                <HeroActions />
+              </Suspense>
             </div>
           </div>
         </section>
