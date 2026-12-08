@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { IstClock } from "@/components/ist-clock";
+import { MediaUploadTest } from "@/components/media-upload-test";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -26,6 +27,18 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
+  // Check if Phase 3 database tables have been created in Supabase
+  const [accountsResult, postsResult] = await Promise.all([
+    supabase
+      .from("connected_accounts")
+      .select("id", { count: "exact", head: true }),
+    supabase.from("posts").select("id", { count: "exact", head: true }),
+  ]);
+
+  const dbReady = !accountsResult.error && !postsResult.error;
+  const connectedCount = accountsResult.count ?? 0;
+  const postsCount = postsResult.count ?? 0;
+
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       <SiteHeader userEmail={user.email} />
@@ -40,27 +53,40 @@ export default async function DashboardPage() {
               Your PostSetu Workspace
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Logged in as <span className="font-medium text-foreground">{user.email}</span>
+              Logged in as{" "}
+              <span className="font-medium text-foreground">{user.email}</span>
             </p>
           </div>
 
           <IstClock />
         </div>
 
+        {!dbReady && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
+            <strong>Database migration needed (Phase 3):</strong> Run{" "}
+            <code className="font-mono text-xs">
+              supabase/migrations/0001_initial_schema.sql
+            </code>{" "}
+            in your Supabase Dashboard → <strong>SQL Editor</strong>, then refresh
+            this page.
+          </div>
+        )}
+
         <div className="grid gap-4 md:grid-cols-3">
           <Card className="border-border/80">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Connected Accounts</CardTitle>
-                <Badge variant="outline">Phase 4</Badge>
+                <Badge variant={dbReady ? "secondary" : "outline"}>
+                  {dbReady ? `${connectedCount} linked` : "Phase 4"}
+                </Badge>
               </div>
               <CardDescription>
                 Facebook Pages &amp; Instagram Professional accounts
               </CardDescription>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
-              Official Meta account connection will be added in Phase 4 after
-              database tables are created in Phase 3.
+              Official Meta account connection will be added in Phase 4.
             </CardContent>
           </Card>
 
@@ -68,7 +94,9 @@ export default async function DashboardPage() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Create &amp; Publish</CardTitle>
-                <Badge variant="outline">Phase 5</Badge>
+                <Badge variant={dbReady ? "secondary" : "outline"}>
+                  {dbReady ? `${postsCount} posts` : "Phase 5"}
+                </Badge>
               </div>
               <CardDescription>
                 Write once and publish across selected accounts
@@ -96,6 +124,8 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
         </div>
+
+        <MediaUploadTest userId={user.id} />
       </main>
     </div>
   );
