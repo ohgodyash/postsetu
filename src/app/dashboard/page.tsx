@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { IstClock } from "@/components/ist-clock";
 import { MediaUploadTest } from "@/components/media-upload-test";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -73,7 +75,7 @@ export default async function DashboardPage() {
         )}
 
         <div className="grid gap-4 md:grid-cols-3">
-          <Card className="border-border/80">
+          <Card className="border-border/80 flex flex-col justify-between">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Connected Accounts</CardTitle>
@@ -85,8 +87,14 @@ export default async function DashboardPage() {
                 Facebook Pages &amp; Instagram Professional accounts
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              Official Meta account connection will be added in Phase 4.
+            <CardContent className="space-y-3 text-sm text-muted-foreground">
+              <p>Link or manage your Facebook Pages and Instagram accounts.</p>
+              <Link
+                href="/dashboard/accounts"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                Manage Accounts →
+              </Link>
             </CardContent>
           </Card>
 
