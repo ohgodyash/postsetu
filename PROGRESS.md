@@ -1,7 +1,7 @@
 # PROGRESS.md — PostSetu Progress Tracker
 
-**Current Phase**: Phase 1 — Repository, Next.js App & UI Foundation
-**Overall Status**: Phase 1 code, lint, and production build passed; awaiting browser verification.
+**Current Phase**: Phase 2 — Supabase Setup & Authentication
+**Overall Status**: Phase 2 code, lint, and production build passed; awaiting your Supabase project keys in `.env.local` to test real sign-up, login, and logout.
 
 ---
 
@@ -9,9 +9,9 @@
 
 | Phase | Title | Status | Git Checkpoint | Notes |
 | --- | --- | --- | --- | --- |
-| Phase 0 | Environment Inspection, Planning & Documentation | Completed | Included in Phase 1 init | Created all 7 core docs and inspected local dev environment. |
-| Phase 1 | Repository, Next.js App & UI Foundation | In Progress (Code Complete) | Pending browser check | `npm run lint` and `npm run build` passed. Dev server running at `http://localhost:3000`; browser automation blocked on Chrome remote debugging. |
-| Phase 2 | Supabase Setup & Authentication | Not Started | — | Requires free Supabase project. |
+| Phase 0 | Environment Inspection, Planning & Documentation | Completed | `d6d374b` | Created all 7 core docs and inspected local dev environment. |
+| Phase 1 | Repository, Next.js App & UI Foundation | Completed (Code & Build) | `d6d374b` | `npm run lint` and `npm run build` passed. |
+| Phase 2 | Supabase Setup & Authentication | Code Complete (Needs `.env.local` keys) | Pending commit | Added `@supabase/ssr`, `src/proxy.ts`, `/login`, `/signup`, `/dashboard`, `/auth/callback`, `/auth/signout`. Real auth test pending Supabase keys. |
 | Phase 3 | Database Schema & Media Storage | Not Started | — | — |
 | Phase 4 | Connect Instagram & Facebook Accounts | Not Started | — | Requires free Meta Developer App. |
 | Phase 5 | Create Content & Publish Now | Not Started | — | — |

@@ -1,5 +1,8 @@
+import Link from "next/link";
 import { IstClock } from "@/components/ist-clock";
+import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -7,6 +10,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
 
 const CORE_FEATURES = [
   {
@@ -32,55 +37,31 @@ const CORE_FEATURES = [
   },
 ] as const;
 
-export default function HomePage() {
+export default async function HomePage() {
+  let userEmail: string | null = null;
+  if (isSupabaseConfigured()) {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    userEmail = user?.email ?? null;
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-10 border-b border-border/80 bg-background/90 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            {/* Original geometric bridge ("Setu") mark */}
-            <div
-              className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-background"
-              aria-hidden="true"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-5 w-5"
-              >
-                <path d="M3 16c3-6 15-6 18 0" />
-                <path d="M7 16v3" />
-                <path d="M17 16v3" />
-                <path d="M3 19h18" />
-              </svg>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-base font-semibold tracking-tight leading-none">
-                PostSetu
-              </span>
-              <span className="text-[11px] text-muted-foreground mt-0.5">
-                India-First Social Bridge
-              </span>
-            </div>
-          </div>
+      <SiteHeader userEmail={userEmail} />
 
-          <IstClock />
-        </div>
-      </header>
-
-      {/* Main Content */}
       <main className="flex-1">
-        {/* Hero Section */}
         <section className="mx-auto max-w-5xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20 sm:pb-16">
           <div className="max-w-2xl space-y-5">
-            <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs">
-              Phase 1 · Foundation Ready
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs">
+                India-First Publishing &amp; Scheduling
+              </Badge>
+              <div className="md:hidden">
+                <IstClock />
+              </div>
+            </div>
 
             <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl sm:leading-[1.12]">
               Publish &amp; schedule your social posts —{" "}
@@ -98,15 +79,27 @@ export default function HomePage() {
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium">
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
-                <span>Account Login &amp; Meta Connect coming in Phases 2–4</span>
-              </div>
+              {userEmail ? (
+                <Link href="/dashboard" className={buttonVariants({ size: "lg" })}>
+                  Open Dashboard
+                </Link>
+              ) : (
+                <>
+                  <Link href="/signup" className={buttonVariants({ size: "lg" })}>
+                    Get Started Free
+                  </Link>
+                  <Link
+                    href="/login"
+                    className={buttonVariants({ size: "lg", variant: "outline" })}
+                  >
+                    Log In
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </section>
 
-        {/* Three Core Features */}
         <section
           aria-labelledby="features-heading"
           className="mx-auto max-w-5xl px-4 pb-16 sm:px-6"
@@ -151,7 +144,6 @@ export default function HomePage() {
         </section>
       </main>
 
-      {/* Footer */}
       <footer className="border-t border-border/80 bg-muted/30">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>PostSetu — Built for Indian creators &amp; businesses.</p>
