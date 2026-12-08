@@ -9,6 +9,20 @@ interface MetaPublishErrorResponse {
   };
 }
 
+function formatMetaErrorMessage(
+  rawMessage: string | undefined,
+  code: number | undefined,
+  status: number
+): string {
+  if (code === 190) {
+    return "Your Meta connection expired or was revoked. Please go to Connected Accounts and reconnect Facebook & Instagram.";
+  }
+  if (code === 10 || code === 200) {
+    return "PostSetu does not have permission to publish to this account. Please reconnect in Connected Accounts and approve all permissions.";
+  }
+  return rawMessage || `Meta API error (${status}).`;
+}
+
 async function postMetaForm(
   endpoint: string,
   params: Record<string, string>
@@ -26,7 +40,7 @@ async function postMetaForm(
 
   if (!response.ok || data.error) {
     throw new Error(
-      data.error?.message || `Meta API error (${response.status}).`
+      formatMetaErrorMessage(data.error?.message, data.error?.code, response.status)
     );
   }
 

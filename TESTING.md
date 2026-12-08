@@ -8,9 +8,9 @@
 ---
 
 ## Automated Checks (Run Every Phase from Phase 1 Onward)
-- `npm run lint` — Must pass with 0 errors.
-- `npm run build` — Must compile TypeScript and Next.js production bundle with 0 errors.
-- Unit / integration tests (added as business logic like IST timezone conversion and API payload builders are written).
+- `npm test` — Runs IST timezone conversion unit tests (`src/lib/ist.test.ts`; 4/4 passing as of Phase 7).
+- `npm run lint` — Must pass with 0 errors (passing as of Phase 7).
+- `npm run build` — Must compile TypeScript and Next.js production bundle with 0 errors (passing as of Phase 7).
 
 ---
 
