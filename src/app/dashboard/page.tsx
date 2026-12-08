@@ -98,7 +98,7 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-border/80">
+          <Card className="border-border/80 flex flex-col justify-between">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Create &amp; Publish</CardTitle>
@@ -110,9 +110,14 @@ export default async function DashboardPage() {
                 Write once and publish across selected accounts
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              The post composer and instant publishing will be unlocked in
-              Phase 5.
+            <CardContent className="space-y-3 text-sm text-muted-foreground">
+              <p>Compose a caption, attach an image, and publish now.</p>
+              <Link
+                href="/dashboard/compose"
+                className={buttonVariants({ size: "sm" })}
+              >
+                Create Post →
+              </Link>
             </CardContent>
           </Card>
 
