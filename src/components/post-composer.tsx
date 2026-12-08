@@ -4,6 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  formatDateTimeInIST,
+  getDefaultIstScheduleInputs,
+  istDateTimeToUtcIso,
+} from "@/lib/ist";
+import {
   deletePostImage,
   uploadPostImage,
   type UploadedMediaResult,
@@ -39,15 +44,22 @@ interface PostComposerProps {
 
 export function PostComposer({ userId, accounts }: PostComposerProps) {
   const router = useRouter();
+  const defaultIst = getDefaultIstScheduleInputs(15);
+
   const [selectedIds, setSelectedIds] = useState<string[]>(
     accounts.map((a) => a.id)
   );
   const [caption, setCaption] = useState("");
   const [media, setMedia] = useState<UploadedMediaResult | null>(null);
+  const [mode, setMode] = useState<"now" | "schedule">("now");
+  const [istDate, setIstDate] = useState(defaultIst.date);
+  const [istTime, setIstTime] = useState(defaultIst.time);
+
   const [uploading, setUploading] = useState(false);
-  const [publishing, setPublishing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<PublishTargetResult[] | null>(null);
+  const [scheduledNotice, setScheduledNotice] = useState<string | null>(null);
 
   const selectedAccounts = accounts.filter((a) => selectedIds.includes(a.id));
   const needsImageForInstagram = selectedAccounts.some(
@@ -88,10 +100,11 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
     }
   }
 
-  async function handlePublishNow(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setResults(null);
+    setScheduledNotice(null);
 
     if (selectedIds.length === 0) {
       setError("Select at least one Facebook Page or Instagram account.");
@@ -106,12 +119,46 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
     }
 
     if (!caption.trim() && !media) {
-      setError("Write a caption or attach an image before publishing.");
+      setError("Write a caption or attach an image before continuing.");
       return;
     }
 
-    setPublishing(true);
+    setSubmitting(true);
     try {
+      if (mode === "schedule") {
+        const scheduledAtIso = istDateTimeToUtcIso(istDate, istTime);
+        const res = await fetch("/api/posts/schedule", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            caption: caption.trim(),
+            imageUrl: media?.publicUrl ?? null,
+            accountIds: selectedIds,
+            scheduledAtIso,
+          }),
+        });
+
+        const data = (await res.json()) as {
+          error?: string;
+          scheduledAt?: string;
+        };
+
+        if (!res.ok) {
+          setError(data.error || "Could not schedule post.");
+          return;
+        }
+
+        const displayTime = data.scheduledAt
+          ? formatDateTimeInIST(new Date(data.scheduledAt))
+          : `${istDate} ${istTime} IST`;
+
+        setScheduledNotice(`Post scheduled for ${displayTime}.`);
+        setCaption("");
+        setMedia(null);
+        router.refresh();
+        return;
+      }
+
       const res = await fetch("/api/posts/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -138,10 +185,14 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
         setMedia(null);
       }
       router.refresh();
-    } catch {
-      setError("Network error while publishing. Please try again.");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Network error. Please try again."
+      );
     } finally {
-      setPublishing(false);
+      setSubmitting(false);
     }
   }
 
@@ -171,12 +222,11 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
         <CardHeader>
           <CardTitle className="text-lg">Compose Post</CardTitle>
           <CardDescription>
-            Create your content once and publish immediately to selected
-            accounts.
+            Create your content once and publish now or schedule in IST.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handlePublishNow} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
             {/* Account Selector */}
             <div className="space-y-2.5">
               <Label>Publish to</Label>
@@ -227,7 +277,7 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
                 placeholder="Write your post caption here..."
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
-                disabled={publishing}
+                disabled={submitting}
               />
             </div>
 
@@ -235,7 +285,10 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="post-image">
-                  Image {needsImageForInstagram ? "(Required for Instagram)" : "(Optional for Facebook)"}
+                  Image{" "}
+                  {needsImageForInstagram
+                    ? "(Required for Instagram)"
+                    : "(Optional for Facebook)"}
                 </Label>
                 {media && (
                   <Button
@@ -243,7 +296,7 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
                     variant="ghost"
                     size="xs"
                     onClick={handleRemoveImage}
-                    disabled={publishing}
+                    disabled={submitting}
                   >
                     Remove image
                   </Button>
@@ -256,7 +309,7 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={handleImageUpload}
-                  disabled={uploading || publishing}
+                  disabled={uploading || submitting}
                   className="cursor-pointer"
                 />
               ) : (
@@ -277,12 +330,87 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
               )}
             </div>
 
+            {/* Publish Mode Toggle */}
+            <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-3.5">
+              <Label>When to publish</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMode("now")}
+                  className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
+                    mode === "now"
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-background text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Publish Now
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode("schedule")}
+                  className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
+                    mode === "schedule"
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-background text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Schedule (IST)
+                </button>
+              </div>
+
+              {mode === "schedule" && (
+                <div className="grid gap-3 pt-2 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="ist-date" className="text-xs">
+                      Date (IST)
+                    </Label>
+                    <Input
+                      id="ist-date"
+                      type="date"
+                      value={istDate}
+                      onChange={(e) => setIstDate(e.target.value)}
+                      required
+                      disabled={submitting}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="ist-time" className="text-xs">
+                      Time (IST · Asia/Kolkata)
+                    </Label>
+                    <Input
+                      id="ist-time"
+                      type="time"
+                      value={istTime}
+                      onChange={(e) => setIstTime(e.target.value)}
+                      required
+                      disabled={submitting}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
             {error && (
               <div
                 role="alert"
                 className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
               >
                 {error}
+              </div>
+            )}
+
+            {scheduledNotice && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-200"
+              >
+                <span>{scheduledNotice}</span>
+                <Link
+                  href="/dashboard/schedule"
+                  className="font-medium underline underline-offset-4"
+                >
+                  View Queue →
+                </Link>
               </div>
             )}
 
@@ -319,9 +447,15 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
               type="submit"
               size="lg"
               className="w-full"
-              disabled={publishing || uploading}
+              disabled={submitting || uploading}
             >
-              {publishing ? "Publishing to Meta..." : "Publish Now"}
+              {submitting
+                ? mode === "schedule"
+                  ? "Scheduling in IST..."
+                  : "Publishing to Meta..."
+                : mode === "schedule"
+                  ? "Schedule Post (IST)"
+                  : "Publish Now"}
             </Button>
           </form>
         </CardContent>

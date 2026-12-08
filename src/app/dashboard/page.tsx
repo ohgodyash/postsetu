@@ -30,16 +30,21 @@ export default async function DashboardPage() {
   }
 
   // Check if Phase 3 database tables have been created in Supabase
-  const [accountsResult, postsResult] = await Promise.all([
+  const [accountsResult, postsResult, scheduledResult] = await Promise.all([
     supabase
       .from("connected_accounts")
       .select("id", { count: "exact", head: true }),
     supabase.from("posts").select("id", { count: "exact", head: true }),
+    supabase
+      .from("posts")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "scheduled"),
   ]);
 
   const dbReady = !accountsResult.error && !postsResult.error;
   const connectedCount = accountsResult.count ?? 0;
   const postsCount = postsResult.count ?? 0;
+  const scheduledCount = scheduledResult.count ?? 0;
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -121,19 +126,26 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-border/80">
+          <Card className="border-border/80 flex flex-col justify-between">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Scheduled Queue (IST)</CardTitle>
-                <Badge variant="outline">Phase 6</Badge>
+                <Badge variant={dbReady ? "secondary" : "outline"}>
+                  {dbReady ? `${scheduledCount} upcoming` : "Phase 6"}
+                </Badge>
               </div>
               <CardDescription>
                 Automatic future publishing in Indian Standard Time
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              IST scheduling and automatic Supabase Cron publishing will be
-              added in Phase 6.
+            <CardContent className="space-y-3 text-sm text-muted-foreground">
+              <p>View, edit, or cancel scheduled posts before they publish.</p>
+              <Link
+                href="/dashboard/schedule"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                View Schedule →
+              </Link>
             </CardContent>
           </Card>
         </div>
