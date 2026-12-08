@@ -1,3 +1,4 @@
+import { decryptToken } from "@/lib/crypto";
 import { META_GRAPH_BASE_URL } from "./config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PostTargetStatus, SocialPlatform } from "@/types/database";
@@ -9,7 +10,7 @@ interface MetaPublishErrorResponse {
   };
 }
 
-function formatMetaErrorMessage(
+export function formatMetaErrorMessage(
   rawMessage: string | undefined,
   code: number | undefined,
   status: number
@@ -49,10 +50,10 @@ async function postMetaForm(
 
 async function waitForInstagramContainerReady(
   creationId: string,
-  accessToken: string
+  accessToken: string,
+  maxAttempts = 6
 ): Promise<void> {
-  // Poll up to 5 times (1.5s apart) in case Meta is still processing the image
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const url = new URL(`${META_GRAPH_BASE_URL}/${creationId}`);
     url.searchParams.set("fields", "status_code");
     url.searchParams.set("access_token", accessToken);
@@ -60,11 +61,13 @@ async function waitForInstagramContainerReady(
     const res = await fetch(url.toString(), { cache: "no-store" });
     const data = (await res.json()) as {
       status_code?: string;
-      error?: { message?: string };
+      error?: { message?: string; code?: number };
     };
 
     if (data.error) {
-      throw new Error(data.error.message || "Failed checking Instagram media status.");
+      throw new Error(
+        formatMetaErrorMessage(data.error.message, data.error.code, res.status)
+      );
     }
 
     if (!data.status_code || data.status_code === "FINISHED") {
@@ -73,28 +76,41 @@ async function waitForInstagramContainerReady(
 
     if (data.status_code === "ERROR" || data.status_code === "EXPIRED") {
       throw new Error(
-        `Instagram could not process the image (status: ${data.status_code}).`
+        `Instagram could not process the media (status: ${data.status_code}).`
       );
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 2000));
   }
+
+  throw new Error(
+    "Instagram is still processing your video. Please wait a moment and click Retry Failed."
+  );
 }
 
 export async function publishToFacebookPage(params: {
   pageId: string;
   pageAccessToken: string;
   caption: string;
-  imageUrl?: string | null;
+  mediaUrl?: string | null;
+  mediaType?: "text" | "image" | "video";
 }): Promise<{ externalPostId: string }> {
-  if (params.imageUrl) {
+  if (params.mediaUrl && params.mediaType === "video") {
+    const data = await postMetaForm(`/${params.pageId}/videos`, {
+      file_url: params.mediaUrl,
+      description: params.caption,
+      access_token: params.pageAccessToken,
+    });
+    return { externalPostId: String(data.id || "") };
+  }
+
+  if (params.mediaUrl) {
     const data = await postMetaForm(`/${params.pageId}/photos`, {
-      url: params.imageUrl,
+      url: params.mediaUrl,
       caption: params.caption,
       access_token: params.pageAccessToken,
     });
-    const postId = String(data.post_id || data.id || "");
-    return { externalPostId: postId };
+    return { externalPostId: String(data.post_id || data.id || "") };
   }
 
   const data = await postMetaForm(`/${params.pageId}/feed`, {
@@ -108,35 +124,57 @@ export async function publishToInstagram(params: {
   igUserId: string;
   pageAccessToken: string;
   caption: string;
-  imageUrl?: string | null;
+  mediaUrl?: string | null;
+  mediaType?: "text" | "image" | "video";
 }): Promise<{ externalPostId: string }> {
-  if (!params.imageUrl) {
+  if (!params.mediaUrl) {
     throw new Error(
-      "Instagram requires an image for feed posts. Please attach a JPG, PNG, or WebP image."
+      "Instagram requires an image or video. Please attach a supported file."
     );
   }
 
-  // Step 1: Create media container
-  const container = await postMetaForm(`/${params.igUserId}/media`, {
-    image_url: params.imageUrl,
-    caption: params.caption,
-    access_token: params.pageAccessToken,
-  });
+  const isVideo = params.mediaType === "video";
+
+  // Step 1: Create media container (Image or Reel)
+  const container = await postMetaForm(
+    `/${params.igUserId}/media`,
+    isVideo
+      ? {
+          media_type: "REELS",
+          video_url: params.mediaUrl,
+          caption: params.caption,
+          access_token: params.pageAccessToken,
+        }
+      : {
+          image_url: params.mediaUrl,
+          caption: params.caption,
+          access_token: params.pageAccessToken,
+        }
+  );
 
   const creationId = String(container.id || "");
   if (!creationId) {
     throw new Error("Instagram did not return a media container ID.");
   }
 
-  // Step 2: Ensure container is ready, then publish
-  await waitForInstagramContainerReady(creationId, params.pageAccessToken);
+  // Step 2: Wait for media processing, then publish
+  await waitForInstagramContainerReady(
+    creationId,
+    params.pageAccessToken,
+    isVideo ? 12 : 5
+  );
 
   const published = await postMetaForm(`/${params.igUserId}/media_publish`, {
     creation_id: creationId,
     access_token: params.pageAccessToken,
   });
 
-  return { externalPostId: String(published.id || "") };
+  const externalPostId = String(published.id || "");
+  if (!externalPostId) {
+    throw new Error("Instagram did not confirm the published post ID.");
+  }
+
+  return { externalPostId };
 }
 
 export interface TargetExecutionResult {
@@ -157,7 +195,7 @@ export async function executePostPublishing(postId: string): Promise<{
 
   const { data: post, error: postError } = await admin
     .from("posts")
-    .select("id, caption, media_urls")
+    .select("id, caption, media_urls, media_type")
     .eq("id", postId)
     .single();
 
@@ -175,6 +213,8 @@ export async function executePostPublishing(postId: string): Promise<{
     .select(
       `
       id,
+      status,
+      external_post_id,
       connected_account_id,
       connected_accounts (
         id,
@@ -192,13 +232,19 @@ export async function executePostPublishing(postId: string): Promise<{
       .from("posts")
       .update({ status: "failed", updated_at: new Date().toISOString() })
       .eq("id", postId);
-    throw new Error(targetsError?.message || "No target accounts found for this post.");
+    throw new Error(
+      targetsError?.message || "No target accounts found for this post."
+    );
   }
 
-  const imageUrl =
+  const mediaUrl =
     Array.isArray(post.media_urls) && post.media_urls.length > 0
       ? post.media_urls[0]
       : null;
+  const mediaType = (post.media_type ?? (mediaUrl ? "image" : "text")) as
+    | "text"
+    | "image"
+    | "video";
 
   const results: TargetExecutionResult[] = [];
 
@@ -206,6 +252,20 @@ export async function executePostPublishing(postId: string): Promise<{
     const account = Array.isArray(target.connected_accounts)
       ? target.connected_accounts[0]
       : target.connected_accounts;
+
+    // Duplicate prevention: never re-publish targets that already succeeded
+    if (target.status === "published") {
+      results.push({
+        targetId: target.id,
+        accountId: target.connected_account_id,
+        accountName: account?.account_name ?? "Account",
+        platform: (account?.platform as SocialPlatform) ?? "facebook",
+        status: "published",
+        externalPostId: target.external_post_id ?? null,
+        errorMessage: null,
+      });
+      continue;
+    }
 
     if (!account) {
       await admin
@@ -231,19 +291,23 @@ export async function executePostPublishing(postId: string): Promise<{
     const platform = account.platform as SocialPlatform;
 
     try {
+      const plainToken = decryptToken(account.access_token);
+
       const { externalPostId } =
         platform === "instagram"
           ? await publishToInstagram({
               igUserId: account.external_account_id,
-              pageAccessToken: account.access_token,
+              pageAccessToken: plainToken,
               caption: post.caption ?? "",
-              imageUrl,
+              mediaUrl,
+              mediaType,
             })
           : await publishToFacebookPage({
               pageId: account.external_account_id,
-              pageAccessToken: account.access_token,
+              pageAccessToken: plainToken,
               caption: post.caption ?? "",
-              imageUrl,
+              mediaUrl,
+              mediaType,
             });
 
       const nowIso = new Date().toISOString();

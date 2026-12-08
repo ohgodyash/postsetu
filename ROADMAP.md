@@ -74,11 +74,11 @@ Each phase is small, self-contained, and ends with testing + a Git checkpoint. W
 - **Verification**: Schedule a post 2–3 minutes in the future in IST, wait for Supabase Cron to trigger automatically without manual clicks, and verify the post goes live on Instagram/Facebook and updates status to `published`.
 - **Git Checkpoint**: `feat: phase 6 ist scheduling and supabase cron`
 
-## Phase 7: End-to-End QA, Mobile Polish & Error Handling
+## Phase 7: End-to-End QA, Mobile Polish & Error Handling (Completed)
 - **Goal**: Harden edge cases, verify desktop & mobile responsiveness, and ensure all error messages are beginner-friendly.
-- **Deliverables**:
-  - Graceful handling of expired Meta tokens, missing media, network errors, and partial failures (e.g., Facebook succeeds while Instagram fails).
-  - Mobile responsiveness audit across all pages.
-  - Complete pass of `TESTING.md` checklist.
-- **Verification**: Full end-to-end test pass documented in `TESTING.md` and `PROGRESS.md`.
-- **Git Checkpoint**: `chore: phase 7 qa polish and verification`
+- **Git Checkpoint**: `3f2275e`
+
+## Phase 8: Principal Engineer Production Hardening (P0 / P1 / P2)
+- **P0 (Security & Reliability)**: AES-256-GCM token encryption + column-level `access_token` revocation (`0003_security_hardening.sql`), server-side media URL ownership validation, `timingSafeEqual` Cron auth + stuck-job recovery, and duplicate-safe failed-target retry (`/api/posts/[id]/retry`).
+- **P1 (Core Feature Completeness)**: Password recovery (`/forgot-password`, `/reset-password`), account deletion (`/dashboard/settings`, `DELETE /api/account`), video/Instagram Reels & Facebook Video publishing, account health/reconnect indicators, and IST Content Calendar (`/dashboard/calendar`).
+- **P2 (Polish, Legal & Tests)**: Upgraded landing page, Draft Legal pages (`/privacy`, `/terms`, `/data-deletion`), security headers in `next.config.ts`, and expanded automated test suite (`crypto`, `validation`, `publish`).

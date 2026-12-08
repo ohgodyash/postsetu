@@ -2,10 +2,13 @@ import { NextResponse } from "next/server";
 import { executePostPublishing } from "@/lib/meta/publish";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import { isValidUserMediaUrl } from "@/lib/validation";
 
 interface PublishRequestBody {
   caption?: string;
   imageUrl?: string | null;
+  mediaUrl?: string | null;
+  mediaType?: "image" | "video";
   accountIds?: string[];
 }
 
@@ -37,7 +40,12 @@ export async function POST(request: Request) {
   }
 
   const caption = (body.caption ?? "").trim();
-  const imageUrl = body.imageUrl?.trim() || null;
+  const mediaUrl = (body.mediaUrl ?? body.imageUrl)?.trim() || null;
+  const mediaType = mediaUrl
+    ? body.mediaType === "video"
+      ? "video"
+      : "image"
+    : "text";
   const accountIds = Array.isArray(body.accountIds)
     ? [...new Set(body.accountIds.filter(Boolean))]
     : [];
@@ -49,9 +57,16 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!caption && !imageUrl) {
+  if (!caption && !mediaUrl) {
     return NextResponse.json(
-      { error: "Please write a caption or attach an image." },
+      { error: "Please write a caption or attach an image/video." },
+      { status: 400 }
+    );
+  }
+
+  if (mediaUrl && !isValidUserMediaUrl(mediaUrl, user.id)) {
+    return NextResponse.json(
+      { error: "Invalid media URL. Please upload your media through PostSetu." },
       { status: 400 }
     );
   }
@@ -79,11 +94,11 @@ export async function POST(request: Request) {
   const includesInstagram = selectedAccounts.some(
     (a) => a.platform === "instagram"
   );
-  if (includesInstagram && !imageUrl) {
+  if (includesInstagram && !mediaUrl) {
     return NextResponse.json(
       {
         error:
-          "Instagram requires an image for feed posts. Please upload a JPG, PNG, or WebP image.",
+          "Instagram requires an image or video. Please upload a supported file.",
       },
       { status: 400 }
     );
@@ -94,8 +109,8 @@ export async function POST(request: Request) {
     .insert({
       user_id: user.id,
       caption,
-      media_urls: imageUrl ? [imageUrl] : [],
-      media_type: imageUrl ? "image" : "text",
+      media_urls: mediaUrl ? [mediaUrl] : [],
+      media_type: mediaType,
       status: "draft",
     })
     .select("id")

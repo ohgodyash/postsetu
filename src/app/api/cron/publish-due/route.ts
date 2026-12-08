@@ -2,8 +2,11 @@ import { NextResponse } from "next/server";
 import { executePostPublishing } from "@/lib/meta/publish";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { safeTimingEqual } from "@/lib/validation";
 
-async function handlePublishDue(request: Request) {
+const STUCK_JOB_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+
+export async function POST(request: Request) {
   const cronSecret = process.env.CRON_SECRET?.trim() ?? "";
   if (!cronSecret) {
     return NextResponse.json(
@@ -13,7 +16,8 @@ async function handlePublishDue(request: Request) {
   }
 
   const authHeader = request.headers.get("authorization") ?? "";
-  if (authHeader !== `Bearer ${cronSecret}`) {
+  const expectedHeader = `Bearer ${cronSecret}`;
+  if (!safeTimingEqual(authHeader, expectedHeader)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -26,6 +30,16 @@ async function handlePublishDue(request: Request) {
 
   const admin = createAdminClient();
   const nowIso = new Date().toISOString();
+  const staleThresholdIso = new Date(
+    Date.now() - STUCK_JOB_TIMEOUT_MS
+  ).toISOString();
+
+  // Recover any interrupted jobs stuck in 'publishing' for >10 minutes
+  await admin
+    .from("posts")
+    .update({ status: "failed", updated_at: nowIso })
+    .eq("status", "publishing")
+    .lte("updated_at", staleThresholdIso);
 
   const { data: duePosts, error: fetchError } = await admin
     .from("posts")
@@ -77,12 +91,4 @@ async function handlePublishDue(request: Request) {
     processed: results.length,
     results,
   });
-}
-
-export async function POST(request: Request) {
-  return handlePublishDue(request);
-}
-
-export async function GET(request: Request) {
-  return handlePublishDue(request);
 }

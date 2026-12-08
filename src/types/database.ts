@@ -35,7 +35,7 @@ export interface PostRecord {
   user_id: string;
   caption: string;
   media_urls: string[];
-  media_type: "text" | "image";
+  media_type: "text" | "image" | "video";
   scheduled_at: string | null;
   status: PostStatus;
   created_at: string;

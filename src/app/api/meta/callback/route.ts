@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { encryptToken } from "@/lib/crypto";
 import { getAppOrigin, isMetaConfigured } from "@/lib/meta/config";
 import {
   exchangeCodeForLongLivedToken,
@@ -84,7 +85,7 @@ export async function GET(request: Request) {
       parent_page_id: acc.parent_page_id,
       account_name: acc.account_name,
       avatar_url: acc.avatar_url,
-      access_token: acc.access_token,
+      access_token: encryptToken(acc.access_token),
       token_expires_at: expiresAt,
       updated_at: nowIso,
     }));
