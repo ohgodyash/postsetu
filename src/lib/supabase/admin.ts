@@ -1,5 +1,5 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { getSupabaseEnv } from "./config";
+import { getSupabaseEnv } from "./config.ts";
 
 /**
  * Server-only Supabase admin client using SUPABASE_SERVICE_ROLE_KEY.

@@ -17,24 +17,39 @@ import { createClient } from "@/lib/supabase/server";
 const CORE_FEATURES = [
   {
     step: "01",
-    title: "Connect Your Accounts",
+    title: "Connect Instagram & Facebook",
     description:
-      "Link your Facebook Pages and Instagram Professional accounts securely using official Meta login.",
+      "Link your Facebook Pages and Instagram Professional accounts securely using official Meta OAuth.",
     badge: "Meta Official API",
   },
   {
     step: "02",
     title: "Create Once, Publish Everywhere",
     description:
-      "Write your caption and attach your image once, then publish across your selected accounts in a single click.",
+      "Write your caption once, attach an image or video/Reel, preview it, and publish across selected accounts.",
     badge: "Cross-Post",
   },
   {
     step: "03",
     title: "Schedule in IST",
     description:
-      "Pick any future date and time in Indian Standard Time (IST). PostSetu publishes it automatically when the time arrives.",
+      "Pick any future date and time in Indian Standard Time (IST). PostSetu publishes automatically even when you log out.",
     badge: "Auto-Publish",
+  },
+] as const;
+
+const FAQS = [
+  {
+    q: "Which Instagram accounts are supported?",
+    a: "Instagram Professional accounts (Business or Creator) that are linked to a Facebook Page, as required by Meta's official API.",
+  },
+  {
+    q: "Do I need to keep my browser open for scheduled posts?",
+    a: "No. Once you schedule a post in IST, our server-side Cron job publishes it automatically at the scheduled time.",
+  },
+  {
+    q: "What media formats can I upload?",
+    a: "Images (JPG, PNG, WebP up to 8 MB) and videos/Reels (MP4, MOV up to 50 MB).",
   },
 ] as const;
 
@@ -86,6 +101,7 @@ export default function HomePage() {
       </Suspense>
 
       <main className="flex-1">
+        {/* Hero */}
         <section className="mx-auto max-w-5xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20 sm:pb-16">
           <div className="max-w-2xl space-y-5">
             <div className="flex flex-wrap items-center gap-2">
@@ -103,9 +119,10 @@ export default function HomePage() {
             </h1>
 
             <p className="text-base text-muted-foreground sm:text-lg leading-relaxed">
-              PostSetu is built for Indian creators, small businesses, and solo
-              founders. Connect your Instagram Professional accounts and Facebook
-              Pages, create your post once, and publish now or schedule in{" "}
+              PostSetu is built for Indian creators, freelancers, and small
+              businesses. Connect your Instagram Professional accounts and
+              Facebook Pages, create your post once, and publish now or schedule
+              in{" "}
               <strong className="font-medium text-foreground">
                 Indian Standard Time (IST)
               </strong>
@@ -134,6 +151,7 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* Core Features */}
         <section
           aria-labelledby="features-heading"
           className="mx-auto max-w-5xl px-4 pb-16 sm:px-6"
@@ -146,7 +164,7 @@ export default function HomePage() {
               Three Core Capabilities
             </h2>
             <span className="text-xs text-muted-foreground">
-              Focused · Fast · Official Meta APIs
+              Instagram Professional · Facebook Pages
             </span>
           </div>
 
@@ -176,12 +194,52 @@ export default function HomePage() {
             ))}
           </div>
         </section>
+
+        {/* FAQ */}
+        <section
+          aria-labelledby="faq-heading"
+          className="border-t border-border/60 bg-muted/20"
+        >
+          <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
+            <h2
+              id="faq-heading"
+              className="mb-6 text-sm font-semibold uppercase tracking-wider text-muted-foreground"
+            >
+              Frequently Asked Questions
+            </h2>
+            <div className="grid gap-4 md:grid-cols-3">
+              {FAQS.map((item) => (
+                <Card key={item.q} className="border-border/80">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">{item.q}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {item.a}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
+      {/* Footer */}
       <footer className="border-t border-border/80 bg-muted/30">
-        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>PostSetu — Built for Indian creators &amp; businesses.</p>
-          <p>Default timezone: IST (Asia/Kolkata, UTC+05:30)</p>
+        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>PostSetu — Built for Indian creators &amp; small businesses · support@postsetu.in</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/privacy" className="hover:text-foreground underline underline-offset-4">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-foreground underline underline-offset-4">
+              Terms of Service
+            </Link>
+            <Link href="/data-deletion" className="hover:text-foreground underline underline-offset-4">
+              Data Deletion
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

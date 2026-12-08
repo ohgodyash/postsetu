@@ -16,7 +16,8 @@
 | Phase 4 | Connect Instagram & Facebook Accounts | Completed | `e6c07ce` | Meta OAuth connection and `/dashboard/accounts` verified. |
 | Phase 5 | Create Content & Publish Now | Completed | `644f373` | Official Meta Graph API publishing and `/dashboard/compose` built and verified. |
 | Phase 6 | Schedule Content & Automated Publishing (IST + Cron) | Completed | `af4e2aa` | IST scheduler, `/dashboard/schedule`, `/api/cron/publish-due`, and Vercel + Supabase Cron configured. |
-| Phase 7 | End-to-End QA, Mobile Polish & Error Handling | Completed | Pending commit | Added friendly Meta token/permission errors, responsive workspace nav, IST unit tests (`4/4`), and Git secret audit. |
+| Phase 7 | End-to-End QA, Mobile Polish & Error Handling | Completed | `3f2275e` | Added friendly Meta token/permission errors, responsive workspace nav, IST unit tests (`4/4`), and Git secret audit. |
+| Phase 8 | Principal Engineer Production Hardening (P0–P2) | Completed | Pending commit | Added token encryption, `0003_security_hardening.sql`, media URL validation, cron hardening, retry endpoint, password recovery, account deletion, video/Reels, calendar, settings, legal pages, and 13/13 automated tests. |
 
 ---
 

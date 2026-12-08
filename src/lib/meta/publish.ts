@@ -1,7 +1,7 @@
-import { decryptToken } from "@/lib/crypto";
-import { META_GRAPH_BASE_URL } from "./config";
-import { createAdminClient } from "@/lib/supabase/admin";
-import type { PostTargetStatus, SocialPlatform } from "@/types/database";
+import { decryptToken } from "../crypto.ts";
+import { META_GRAPH_BASE_URL } from "./config.ts";
+import { createAdminClient } from "../supabase/admin.ts";
+import type { PostTargetStatus, SocialPlatform } from "../../types/database.ts";
 
 interface MetaPublishErrorResponse {
   error?: {

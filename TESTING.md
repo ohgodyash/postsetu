@@ -8,9 +8,9 @@
 ---
 
 ## Automated Checks (Run Every Phase from Phase 1 Onward)
-- `npm test` — Runs IST timezone conversion unit tests (`src/lib/ist.test.ts`; 4/4 passing as of Phase 7).
-- `npm run lint` — Must pass with 0 errors (passing as of Phase 7).
-- `npm run build` — Must compile TypeScript and Next.js production bundle with 0 errors (passing as of Phase 7).
+- `npm test` — Runs 13 unit tests across `src/lib/ist.test.ts`, `src/lib/crypto.test.ts`, `src/lib/validation.test.ts`, and `src/lib/meta/publish.test.ts` (mocked Meta `fetch`). **13/13 passing**.
+- `npm run lint` — Must pass with 0 errors (**0 errors**).
+- `npm run build` — Must compile TypeScript and Next.js production bundle with 0 errors (**25 routes compiled**).
 
 ---
 

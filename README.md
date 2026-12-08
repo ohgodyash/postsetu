@@ -17,9 +17,14 @@ It does three things well:
 
 ## Project Documentation
 - [PRODUCT.md](./PRODUCT.md) — What PostSetu does (and what it intentionally does not do)
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — System architecture and data model
+- [AUDIT.md](./AUDIT.md) — Principal Engineer baseline assessment & P0–P2 plan
 - [ROADMAP.md](./ROADMAP.md) — Step-by-step implementation phases
 - [PROGRESS.md](./PROGRESS.md) — Current build status
+- [SECURITY.md](./SECURITY.md) — Security controls and token protection
+- [DEPLOYMENT.md](./DEPLOYMENT.md) — Vercel, Supabase, and Meta deployment guide
 - [TESTING.md](./TESTING.md) — How every feature is tested before completion
+- [CHANGELOG.md](./CHANGELOG.md) — History of implemented changes
 - [AGENTS.md](./AGENTS.md) — Engineering and collaboration rules
 - [.env.example](./.env.example) — Required environment variable names
 

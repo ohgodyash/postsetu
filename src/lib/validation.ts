@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { getSupabaseEnv } from "@/lib/supabase/config";
+import { getSupabaseEnv } from "./supabase/config.ts";
 
 export const MIN_PASSWORD_LENGTH = 8;
 

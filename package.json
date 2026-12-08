@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/lib/ist.test.ts"
+    "test": "node --test src/lib/ist.test.ts src/lib/crypto.test.ts src/lib/validation.test.ts src/lib/meta/publish.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
