@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { SiteHeader } from "@/components/site-header";
 import { IstClock } from "@/components/ist-clock";
-import { MediaUploadTest } from "@/components/media-upload-test";
+import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -29,7 +28,6 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
-  // Check if Phase 3 database tables have been created in Supabase
   const [accountsResult, postsResult, scheduledResult] = await Promise.all([
     supabase
       .from("connected_accounts")
@@ -54,13 +52,13 @@ export default async function DashboardPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <Badge variant="secondary" className="mb-2 rounded-full">
-              Signed in
+              Workspace
             </Badge>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              Your PostSetu Workspace
+              Your PostSetu Dashboard
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Logged in as{" "}
+              Signed in as{" "}
               <span className="font-medium text-foreground">{user.email}</span>
             </p>
           </div>
@@ -70,12 +68,9 @@ export default async function DashboardPage() {
 
         {!dbReady && (
           <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
-            <strong>Database migration needed (Phase 3):</strong> Run{" "}
-            <code className="font-mono text-xs">
-              supabase/migrations/0001_initial_schema.sql
-            </code>{" "}
-            in your Supabase Dashboard → <strong>SQL Editor</strong>, then refresh
-            this page.
+            <strong>Database migration needed:</strong> Run the SQL migrations in{" "}
+            <code className="font-mono text-xs">supabase/migrations/</code> in
+            your Supabase Dashboard → <strong>SQL Editor</strong>, then refresh.
           </div>
         )}
 
@@ -84,16 +79,14 @@ export default async function DashboardPage() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Connected Accounts</CardTitle>
-                <Badge variant={dbReady ? "secondary" : "outline"}>
-                  {dbReady ? `${connectedCount} linked` : "Phase 4"}
-                </Badge>
+                <Badge variant="secondary">{connectedCount} linked</Badge>
               </div>
               <CardDescription>
                 Facebook Pages &amp; Instagram Professional accounts
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-muted-foreground">
-              <p>Link or manage your Facebook Pages and Instagram accounts.</p>
+              <p>Link, check health, or disconnect your Meta accounts.</p>
               <Link
                 href="/dashboard/accounts"
                 className={buttonVariants({ variant: "outline", size: "sm" })}
@@ -107,20 +100,15 @@ export default async function DashboardPage() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Create &amp; Publish</CardTitle>
-                <Badge variant={dbReady ? "secondary" : "outline"}>
-                  {dbReady ? `${postsCount} posts` : "Phase 5"}
-                </Badge>
+                <Badge variant="secondary">{postsCount} total</Badge>
               </div>
               <CardDescription>
                 Write once and publish across selected accounts
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-muted-foreground">
-              <p>Compose a caption, attach an image, and publish now.</p>
-              <Link
-                href="/dashboard/compose"
-                className={buttonVariants({ size: "sm" })}
-              >
+              <p>Upload an image or video/Reel, write a caption, and publish.</p>
+              <Link href="/dashboard/compose" className={buttonVariants({ size: "sm" })}>
                 Create Post →
               </Link>
             </CardContent>
@@ -130,27 +118,28 @@ export default async function DashboardPage() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Scheduled Queue (IST)</CardTitle>
-                <Badge variant={dbReady ? "secondary" : "outline"}>
-                  {dbReady ? `${scheduledCount} upcoming` : "Phase 6"}
-                </Badge>
+                <Badge variant="secondary">{scheduledCount} upcoming</Badge>
               </div>
               <CardDescription>
                 Automatic future publishing in Indian Standard Time
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm text-muted-foreground">
-              <p>View, edit, or cancel scheduled posts before they publish.</p>
+            <CardContent className="flex flex-wrap gap-2 pt-2">
               <Link
                 href="/dashboard/schedule"
                 className={buttonVariants({ variant: "outline", size: "sm" })}
               >
-                View Schedule →
+                View Queue →
+              </Link>
+              <Link
+                href="/dashboard/calendar"
+                className={buttonVariants({ variant: "ghost", size: "sm" })}
+              >
+                Calendar
               </Link>
             </CardContent>
           </Card>
         </div>
-
-        <MediaUploadTest userId={user.id} />
       </main>
     </div>
   );

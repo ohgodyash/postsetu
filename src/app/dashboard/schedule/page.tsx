@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IstClock } from "@/components/ist-clock";
+import { RetryPostButton } from "@/components/retry-post-button";
 import { ScheduledPostActions } from "@/components/scheduled-post-actions";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
@@ -205,18 +206,23 @@ export default async function ScheduleQueuePage() {
                           new Date(post.scheduled_at || post.created_at)
                         )}
                       </span>
-                      <Badge
-                        variant={
-                          post.status === "published"
-                            ? "secondary"
-                            : post.status === "failed"
-                              ? "destructive"
-                              : "outline"
-                        }
-                        className="capitalize"
-                      >
-                        {post.status}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        {post.post_targets.some(
+                          (t) => t.status === "failed"
+                        ) && <RetryPostButton postId={post.id} />}
+                        <Badge
+                          variant={
+                            post.status === "published"
+                              ? "secondary"
+                              : post.status === "failed"
+                                ? "destructive"
+                                : "outline"
+                          }
+                          className="capitalize"
+                        >
+                          {post.status}
+                        </Badge>
+                      </div>
                     </div>
                     <p className="text-sm text-foreground line-clamp-2">
                       {post.caption || "(Image post without caption)"}

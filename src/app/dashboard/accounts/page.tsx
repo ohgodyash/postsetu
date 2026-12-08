@@ -44,6 +44,24 @@ export default async function AccountsPage(props: {
     .order("created_at", { ascending: false });
 
   const typedAccounts = (accounts ?? []) as ConnectedAccountPublic[];
+  const nowMs = new Date().getTime();
+
+  function getTokenHealth(expiresAt: string | null): {
+    label: string;
+    variant: "secondary" | "outline" | "destructive";
+  } {
+    if (!expiresAt) {
+      return { label: "Healthy", variant: "secondary" };
+    }
+    const diffDays = (new Date(expiresAt).getTime() - nowMs) / (1000 * 60 * 60 * 24);
+    if (diffDays <= 0) {
+      return { label: "Expired — Reconnect", variant: "destructive" };
+    }
+    if (diffDays <= 7) {
+      return { label: `Expiring in ${Math.ceil(diffDays)}d`, variant: "outline" };
+    }
+    return { label: "Healthy", variant: "secondary" };
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -129,7 +147,9 @@ export default async function AccountsPage(props: {
               </div>
             ) : (
               <ul className="divide-y divide-border">
-                {typedAccounts.map((account) => (
+                {typedAccounts.map((account) => {
+                  const health = getTokenHealth(account.token_expires_at);
+                  return (
                   <li
                     key={account.id}
                     className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
@@ -148,7 +168,7 @@ export default async function AccountsPage(props: {
                         </div>
                       )}
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium text-foreground">
                             {account.account_name}
                           </span>
@@ -164,6 +184,9 @@ export default async function AccountsPage(props: {
                               ? "Instagram"
                               : "Facebook Page"}
                           </Badge>
+                          <Badge variant={health.variant} className="text-[11px]">
+                            {health.label}
+                          </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground">
                           Connected on{" "}
@@ -172,12 +195,26 @@ export default async function AccountsPage(props: {
                       </div>
                     </div>
 
-                    <DisconnectAccountButton
-                      accountId={account.id}
-                      accountName={account.account_name}
-                    />
+                    <div className="flex items-center gap-2">
+                      {metaReady && (
+                        <a
+                          href="/api/meta/connect"
+                          className={buttonVariants({
+                            variant: "ghost",
+                            size: "sm",
+                          })}
+                        >
+                          Reconnect
+                        </a>
+                      )}
+                      <DisconnectAccountButton
+                        accountId={account.id}
+                        accountName={account.account_name}
+                      />
+                    </div>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </CardContent>

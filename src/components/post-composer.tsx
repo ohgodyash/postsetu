@@ -9,8 +9,8 @@ import {
   istDateTimeToUtcIso,
 } from "@/lib/ist";
 import {
-  deletePostImage,
-  uploadPostImage,
+  deletePostMedia,
+  uploadPostMedia,
   type UploadedMediaResult,
 } from "@/lib/storage";
 import { Badge } from "@/components/ui/badge";
@@ -62,7 +62,7 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
   const [scheduledNotice, setScheduledNotice] = useState<string | null>(null);
 
   const selectedAccounts = accounts.filter((a) => selectedIds.includes(a.id));
-  const needsImageForInstagram = selectedAccounts.some(
+  const needsMediaForInstagram = selectedAccounts.some(
     (a) => a.platform === "instagram"
   );
 
@@ -72,31 +72,31 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
     );
   }
 
-  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleMediaUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setError(null);
     setUploading(true);
     try {
-      const uploaded = await uploadPostImage(userId, file);
+      const uploaded = await uploadPostMedia(userId, file);
       setMedia(uploaded);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Image upload failed.");
+      setError(err instanceof Error ? err.message : "Media upload failed.");
     } finally {
       setUploading(false);
       e.target.value = "";
     }
   }
 
-  async function handleRemoveImage() {
+  async function handleRemoveMedia() {
     if (!media) return;
     setError(null);
     try {
-      await deletePostImage(media.path);
+      await deletePostMedia(media.path);
       setMedia(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove image.");
+      setError(err instanceof Error ? err.message : "Could not remove media.");
     }
   }
 
@@ -111,15 +111,15 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
       return;
     }
 
-    if (needsImageForInstagram && !media) {
+    if (needsMediaForInstagram && !media) {
       setError(
-        "Instagram requires an image for feed posts. Upload a JPG, PNG, or WebP image first."
+        "Instagram requires an image or video (Reel). Upload a JPG, PNG, WebP, MP4, or MOV file first."
       );
       return;
     }
 
     if (!caption.trim() && !media) {
-      setError("Write a caption or attach an image before continuing.");
+      setError("Write a caption or attach an image/video before continuing.");
       return;
     }
 
@@ -132,7 +132,8 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             caption: caption.trim(),
-            imageUrl: media?.publicUrl ?? null,
+            mediaUrl: media?.publicUrl ?? null,
+            mediaType: media?.mediaType,
             accountIds: selectedIds,
             scheduledAtIso,
           }),
@@ -164,7 +165,8 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           caption: caption.trim(),
-          imageUrl: media?.publicUrl ?? null,
+          mediaUrl: media?.publicUrl ?? null,
+          mediaType: media?.mediaType,
           accountIds: selectedIds,
         }),
       });
@@ -281,12 +283,12 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
               />
             </div>
 
-            {/* Image Upload */}
+            {/* Media Upload (Image or Video) */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="post-image">
-                  Image{" "}
-                  {needsImageForInstagram
+                <Label htmlFor="post-media">
+                  Image or Video{" "}
+                  {needsMediaForInstagram
                     ? "(Required for Instagram)"
                     : "(Optional for Facebook)"}
                 </Label>
@@ -295,37 +297,51 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
                     type="button"
                     variant="ghost"
                     size="xs"
-                    onClick={handleRemoveImage}
+                    onClick={handleRemoveMedia}
                     disabled={submitting}
                   >
-                    Remove image
+                    Remove media
                   </Button>
                 )}
               </div>
 
               {!media ? (
-                <Input
-                  id="post-image"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleImageUpload}
-                  disabled={uploading || submitting}
-                  className="cursor-pointer"
-                />
+                <div className="space-y-1.5">
+                  <Input
+                    id="post-media"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
+                    onChange={handleMediaUpload}
+                    disabled={uploading || submitting}
+                    className="cursor-pointer"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Images: JPG, PNG, WebP (max 8 MB) · Videos/Reels: MP4, MOV
+                    (max 50 MB).
+                  </p>
+                </div>
               ) : (
                 <div className="rounded-lg border border-border bg-muted/30 p-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={media.publicUrl}
-                    alt="Uploaded post media"
-                    className="max-h-56 rounded-md object-contain"
-                  />
+                  {media.mediaType === "video" ? (
+                    <video
+                      src={media.publicUrl}
+                      controls
+                      className="max-h-56 w-full rounded-md"
+                    />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={media.publicUrl}
+                      alt="Uploaded post media"
+                      className="max-h-56 rounded-md object-contain"
+                    />
+                  )}
                 </div>
               )}
 
               {uploading && (
                 <p className="text-xs text-muted-foreground">
-                  Uploading image to Supabase Storage...
+                  Uploading media to Supabase Storage...
                 </p>
               )}
             </div>
@@ -486,15 +502,23 @@ export function PostComposer({ userId, accounts }: PostComposerProps) {
             </div>
 
             {media ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={media.publicUrl}
-                alt="Post preview"
-                className="w-full max-h-64 rounded-md border border-border object-cover"
-              />
+              media.mediaType === "video" ? (
+                <video
+                  src={media.publicUrl}
+                  controls
+                  className="w-full max-h-64 rounded-md border border-border"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={media.publicUrl}
+                  alt="Post preview"
+                  className="w-full max-h-64 rounded-md border border-border object-cover"
+                />
+              )
             ) : (
               <div className="flex h-36 items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground">
-                No image attached
+                No image or video attached
               </div>
             )}
 

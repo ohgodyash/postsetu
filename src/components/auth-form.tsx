@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { validatePasswordStrength } from "@/lib/validation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,9 +44,12 @@ export function AuthForm({ mode, configured }: AuthFormProps) {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters long.");
-      return;
+    if (isSignup) {
+      const passwordError = validatePasswordStrength(password);
+      if (passwordError) {
+        setError(passwordError);
+        return;
+      }
     }
 
     setLoading(true);
@@ -155,15 +159,25 @@ export function AuthForm({ mode, configured }: AuthFormProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">Password</Label>
+              {!isSignup && (
+                <Link
+                  href="/forgot-password"
+                  className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                >
+                  Forgot password?
+                </Link>
+              )}
+            </div>
             <Input
               id="password"
               type="password"
-              placeholder={isSignup ? "At least 6 characters" : "Your password"}
+              placeholder={isSignup ? "At least 8 characters" : "Your password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
+              minLength={isSignup ? 8 : 6}
               autoComplete={isSignup ? "new-password" : "current-password"}
               disabled={loading}
             />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PostComposer } from "@/components/post-composer";
+import { RetryPostButton } from "@/components/retry-post-button";
 import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -126,18 +127,23 @@ export default async function ComposePage() {
                         <span className="text-xs text-muted-foreground">
                           {formatDateInIST(created)} · {formatTimeInIST(created)} IST
                         </span>
-                        <Badge
-                          variant={
-                            post.status === "published"
-                              ? "secondary"
-                              : post.status === "failed"
-                                ? "destructive"
-                                : "outline"
-                          }
-                          className="capitalize"
-                        >
-                          {post.status}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          {post.post_targets.some(
+                            (t) => t.status === "failed"
+                          ) && <RetryPostButton postId={post.id} />}
+                          <Badge
+                            variant={
+                              post.status === "published"
+                                ? "secondary"
+                                : post.status === "failed"
+                                  ? "destructive"
+                                  : "outline"
+                            }
+                            className="capitalize"
+                          >
+                            {post.status}
+                          </Badge>
+                        </div>
                       </div>
                       <p className="text-sm text-foreground line-clamp-2">
                         {post.caption || "(Image post without caption)"}

@@ -10,7 +10,9 @@ const AUTH_NAV_LINKS = [
   { href: "/dashboard", label: "Overview" },
   { href: "/dashboard/accounts", label: "Accounts" },
   { href: "/dashboard/compose", label: "Compose" },
+  { href: "/dashboard/calendar", label: "Calendar" },
   { href: "/dashboard/schedule", label: "Schedule" },
+  { href: "/dashboard/settings", label: "Settings" },
 ] as const;
 
 export function SiteHeader({ userEmail }: SiteHeaderProps) {
